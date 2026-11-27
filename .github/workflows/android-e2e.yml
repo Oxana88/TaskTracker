@@ -16,6 +16,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -39,21 +45,19 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
+          disable-animations: true
           script: |
             set -e
 
             ./gradlew :app:assembleDebug
 
-            npm install --global appium
-            appium driver install uiautomator2
-
-            python -m pip install -r e2e/requirements.txt
-
-            export TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
+                        --global appium
+                                                                                                                                    RAC                                          ts/apk/debug/app-debug.apk"
 
             appium --address 127.0.0.1 --port 4723 > "$GITHUB_WORKSPACE/appium.log" 2>&1 &
             APPIUM_PID=$!
-                                      >/dev/null || true' EXIT
+            trap 'kill "$APPIUM_PID" 2>/dev/null || true' EXIT
 
             for attempt in $(seq 1 30); do
               if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
@@ -63,15 +67,11 @@ jobs:
             done
 
             curl --silent --fail http://127.0.0.1:4723/status
-
-            cd e2e
-            python -m pytest -v --junitxml=test-results.xml
+            curl --silent --fail http://127.0.0.1:472-junitxml=test-results.xml
 
       - name: Upload test report and Appium log
         if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: android-e2e-results
+        uses: actions/up        uses: actions/up        u        name: android-e2e-results
           path: |
             e2e/test-results.xml
             appium.log
