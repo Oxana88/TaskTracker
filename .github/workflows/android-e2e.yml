@@ -2,9 +2,11 @@ name: Android Appium E2E
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -52,8 +54,12 @@ jobs:
 
             ./gradlew :app:assembleDebug
 
-                        --global appium
-                                                                                                                                    RAC                                          ts/apk/debug/app-debug.apk"
+            npm install --global appium
+            appium driver install uiautomator2
+
+            python -m pip install -r e2e/requirements.txt
+
+            export TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
 
             appium --address 127.0.0.1 --port 4723 > "$GITHUB_WORKSPACE/appium.log" 2>&1 &
             APPIUM_PID=$!
@@ -67,11 +73,15 @@ jobs:
             done
 
             curl --silent --fail http://127.0.0.1:4723/status
-            curl --silent --fail http://127.0.0.1:472-junitxml=test-results.xml
+
+            cd e2e
+            python -m pytest -v --junitxml=test-results.xml
 
       - name: Upload test report and Appium log
         if: always()
-        uses: actions/up        uses: actions/up        u        name: android-e2e-results
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-e2e-results
           path: |
             e2e/test-results.xml
             appium.log
