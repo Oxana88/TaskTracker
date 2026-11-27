@@ -50,36 +50,14 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           script: |
-            set -e
-
             chmod +x ./gradlew
             ./gradlew :app:assembleDebug
-
             npm install --global appium
             appium driver install uiautomator2
-
             python -m pip install -r e2e/requirements.txt
-
-            appium --address 127.0.0.1 --port 4723 > "$GITHUB_WORKSPACE/appium.log" 2>&1 &
-            APPIUM_PID=$!
-            trap 'kill "$APPIUM_PID" 2>/dev/null || true' EXIT
-
-            APPIUM_READY=0
-            for attempt in $(seq 1 60); do
-              if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
-                APPIUM_READY=1
-                break
-              fi
-              sleep 2
-            done
-
-            if [ "$APPIUM_READY" -ne 1 ]; then
-              echo "Appium server did not become ready."
-              cat "$GITHUB_WORKSPACE/appium.log"
-              exit 1
-            fi
-
-            TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" python -m pytest -v -c e2e/pytest.ini e2e/tests --junitxml=e2e/test-results.xml
+            nohup appium --address 127.0.0.1 --port 4723 > "$GITHUB_WORKSPACE/appium.log" 2>&1 < /dev/null &
+            i=0; until curl --silent --fail http://127.0.0.1:4723/status > /dev/null; do i=$((i + 1)); if [ "$i" -ge 60 ]; then echo "Appium did not become ready"; cat "$GITHUB_WORKSPACE/appium.log"; exit 1; fi; sleep 2; done
+            cd e2e && TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" python -m pytest -v tests --junitxml=test-results.xml
 
       - name: Upload test report and Appium log
         if: always()
