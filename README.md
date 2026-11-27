@@ -53,3 +53,6 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pytest -v
 ```
+## Screenshot
+
+![Task Tracker screen](screenshot.png)
