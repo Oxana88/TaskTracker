@@ -1,0 +1,21 @@
+# Android / Gradle
+local.properties
+.gradle/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Python
+.venv/
+**/.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
