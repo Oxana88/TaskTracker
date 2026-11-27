@@ -2,9 +2,11 @@ name: Android Appium E2E
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -50,6 +52,7 @@ jobs:
           script: |
             set -e
 
+            chmod +x ./gradlew
             ./gradlew :app:assembleDebug
 
             npm install --global appium
@@ -57,17 +60,26 @@ jobs:
 
             python -m pip install -r e2e/requirements.txt
 
-            export TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk"
-
             appium --address 127.0.0.1 --port 4723 > "$GITHUB_WORKSPACE/appium.log" 2>&1 &
             APPIUM_PID=$!
             trap 'kill "$APPIUM_PID" 2>/dev/null || true' EXIT
 
-            sleep 20
-            curl --silent --show-error --fail http://127.0.0.1:4723/status
+            APPIUM_READY=0
+            for attempt in $(seq 1 60); do
+              if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
+                APPIUM_READY=1
+                break
+              fi
+              sleep 2
+            done
 
-            cd e2e
-            python -m pytest -v --junitxml=test-results.xml
+            if [ "$APPIUM_READY" -ne 1 ]; then
+              echo "Appium server did not become ready."
+              cat "$GITHUB_WORKSPACE/appium.log"
+              exit 1
+            fi
+
+            TASK_TRACKER_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk" python -m pytest -v -c e2e/pytest.ini e2e/tests --junitxml=e2e/test-results.xml
 
       - name: Upload test report and Appium log
         if: always()
