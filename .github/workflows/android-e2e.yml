@@ -2,11 +2,9 @@ name: Android Appium E2E
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -65,14 +63,8 @@ jobs:
             APPIUM_PID=$!
             trap 'kill "$APPIUM_PID" 2>/dev/null || true' EXIT
 
-            for attempt in $(seq 1 30); do
-              if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
-                break
-              fi
-              sleep 2
-            done
-
-            curl --silent --fail http://127.0.0.1:4723/status
+            sleep 20
+            curl --silent --show-error --fail http://127.0.0.1:4723/status
 
             cd e2e
             python -m pytest -v --junitxml=test-results.xml
